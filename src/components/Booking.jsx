@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { site, isEarly, TARIFFS } from '../data.js';
+import { site, tariffLabel } from '../data.js';
 import { Owl, Bolt } from './Decor.jsx';
 
 function getUtm() {
@@ -33,14 +33,13 @@ function normalizeDigits(value, prevValue) {
   return d.slice(0, 11);
 }
 
-export function BookingForm({ initialTariff, onPolicy }) {
-  const options = isEarly() ? [TARIFFS.early, TARIFFS.full] : [TARIFFS.full];
+export function BookingForm({ onPolicy }) {
   const [form, setForm] = useState({
     parentName: '',
     phone: '',
     childName: '',
     childAge: '',
-    tariff: options.includes(initialTariff) ? initialTariff : options[0],
+    tariff: tariffLabel(),
     comment: '',
     consent: false,
     website: '', // honeypot
@@ -101,11 +100,13 @@ export function BookingForm({ initialTariff, onPolicy }) {
 
   return (
     <form className="booking" onSubmit={submit} noValidate>
-      <p className="booking__kicker">
-        <Bolt /> {site.dates}
-      </p>
-      <h3 className="booking__title">Заявка на «Зимнюю сказку»</h3>
-      <p className="booking__sub">Оставьте контакты — перезвоним и ответим на все вопросы.</p>
+      <div className="booking__head">
+        <p className="booking__kicker">
+          <Bolt /> {site.dates}
+        </p>
+        <h3 className="booking__title">Заявка на «Зимнюю сказку»</h3>
+        <p className="booking__sub">Оставьте контакты — перезвоним и ответим на все вопросы.</p>
+      </div>
 
       <div className="field">
         <label htmlFor="f-parent">Ваше имя *</label>
@@ -125,16 +126,9 @@ export function BookingForm({ initialTariff, onPolicy }) {
           <input id="f-age" inputMode="numeric" value={form.childAge} onChange={set('childAge')} maxLength={20} placeholder="11" />
         </div>
       </div>
-      <div className="field">
-        <label htmlFor="f-tariff">Тариф</label>
-        <select id="f-tariff" value={form.tariff} onChange={set('tariff')}>
-          {options.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-      </div>
+      <p className="booking__price">
+        Стоимость: <b>{form.tariff}</b>
+      </p>
       <div className="field">
         <label htmlFor="f-comment">Комментарий</label>
         <textarea id="f-comment" rows={2} value={form.comment} onChange={set('comment')} maxLength={1000} placeholder="Вопросы, пожелания, сколько детей едет" />
@@ -168,7 +162,7 @@ export function BookingForm({ initialTariff, onPolicy }) {
         </div>
       )}
 
-      <button type="submit" className="btn btn--burgundy btn--block" disabled={status === 'sending'}>
+      <button type="submit" className="btn btn--violet btn--block" disabled={status === 'sending'}>
         {status === 'sending' ? 'Отправляем сову…' : 'Отправить заявку'}
       </button>
     </form>

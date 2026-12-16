@@ -2,15 +2,22 @@
 
 export const site = {
   brand: 'Учи Знай', // проверь название для подвала
-  operator: 'ИП Сорокина Оксана Николаевна', // для подвала и политики ПДн — заполнить!
+  operator: 'ООО «Медиапарк Калининград»', // для подвала и политики ПДн
+  // реквизиты как на сайте-примере: впиши, когда будут — пустые строки не показываются
+  legal: {
+    inn: '',
+    ogrn: '',
+    address: '',
+  },
   title: 'Зимняя сказка в Хогвартсе',
   dates: '3–8 января 2027',
   place: '«Дом лесника», Полесск',
-  priceFull: 45000,
-  priceEarly: 34500,
-  // спеццена действует до конца 25 декабря по Калининграду
-  earlyDeadline: '2026-12-25T23:59:59+02:00',
-  earlyDeadlineText: 'до 25 декабря',
+  oldPrice: 43500, // цена без скидки (зачёркнутая)
+  price: 38500, // продажная цена со скидкой — показывается везде
+  // Срок скидки. null — скидка действует всегда.
+  // Чтобы снова сделать «при оплате до 25 декабря» с таймером, впиши: '2026-12-25T23:59:59+02:00'
+  discountDeadline: null,
+  discountDeadlineText: 'до 25 декабря',
   phones: [
     { raw: '+79062180670', label: '+7 906 218-06-70' },
     { raw: '+79062180113', label: '+7 906 218-01-13' },
@@ -24,13 +31,21 @@ export const site = {
   },
 };
 
-export const TARIFFS = {
-  early: `Спеццена — 34 500 ₽ (оплата до 25 декабря)`,
-  full: `Для новых волшебников — 45 000 ₽`,
-};
-
-export const isEarly = () => Date.now() < new Date(site.earlyDeadline).getTime();
 export const formatPrice = (n) => n.toLocaleString('ru-RU').replace(/ | /g, ' ') + ' ₽';
+
+// действует ли скидка сейчас
+export const discountActive = () =>
+  !site.discountDeadline || Date.now() < new Date(site.discountDeadline).getTime();
+export const currentPrice = () => (discountActive() ? site.price : site.oldPrice);
+export const discount = site.oldPrice - site.price;
+// подпись под ценой: «скидка 5 000 ₽» или «при оплате до 25 декабря»
+export const priceNote = () =>
+  site.discountDeadline ? `при оплате ${site.discountDeadlineText}` : `скидка ${formatPrice(discount)}`;
+// что уходит в заявку в поле «Тариф»
+export const tariffLabel = () =>
+  discountActive()
+    ? `${formatPrice(site.price)} со скидкой ${formatPrice(discount)} (вместо ${formatPrice(site.oldPrice)})`
+    : formatPrice(site.oldPrice);
 
 // все разделы (для боковой навигации с палочкой)
 export const nav = [
@@ -88,8 +103,8 @@ export const faq = [
     a: 'Всё включено: проживание в уютных 2-местных номерах, 4-разовое питание, трансфер туда и обратно и вся программа смены.',
   },
   {
-    q: 'Как получить спеццену 34 500 ₽?',
-    a: 'Оплатить смену до 25 декабря. После этой даты действует полная стоимость — 45 000 ₽.',
+    q: 'Сколько стоит смена?',
+    a: '38 500 ₽ со скидкой 5 000 ₽ (цена без скидки — 43 500 ₽). В стоимость уже входят проживание, 4-разовое питание, трансфер и вся программа.',
   },
   {
     q: 'Откуда отправляется трансфер?',

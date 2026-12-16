@@ -48,7 +48,7 @@ export default function App() {
       <SparkleLayer />
 
       <Modal open={!!booking} onClose={closeBooking} label="Заявка на смену">
-        {booking && <BookingForm initialTariff={booking.tariff} onPolicy={openPolicy} />}
+        {booking && <BookingForm onPolicy={openPolicy} />}
       </Modal>
       <Modal open={policyOpen} onClose={closePolicy} label="Политика обработки персональных данных" className="modal--wide">
         <Policy />

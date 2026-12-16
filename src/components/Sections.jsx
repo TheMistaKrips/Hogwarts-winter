@@ -5,7 +5,7 @@ import Modal from './Modal.jsx';
 import Icon from './Icons.jsx';
 import { Bolt, FirBranch, Owl } from './Decor.jsx';
 import { galleryImages } from '../images.js';
-import { site, isEarly, formatPrice, TARIFFS, features, events, living, food, included, faq } from '../data.js';
+import { site, discountActive, formatPrice, priceNote, discount, features, events, living, food, included, faq } from '../data.js';
 
 /* ---------- О смене ---------- */
 export function About() {
@@ -179,7 +179,7 @@ function Countdown({ to }) {
 
 /* ---------- Стоимость ---------- */
 export function Pricing({ onBook }) {
-  const early = isEarly();
+  const sale = discountActive();
   return (
     <section className="section section--white section--pricing" id="price">
       <FirBranch className="section-fir section-fir--l" />
@@ -188,29 +188,19 @@ export function Pricing({ onBook }) {
         <SectionTitle kicker="Стоимость">
           Волшебная <em>цена</em>
         </SectionTitle>
-        <div className="prices">
-          <Reveal className={`price-card price-card--featured ${early ? '' : 'price-card--off'}`}>
-            {early && <span className="price-card__badge">Выгода {formatPrice(site.priceFull - site.priceEarly)}</span>}
-            <p className="price-card__name">Спеццена</p>
-            <p className="price-card__value">{formatPrice(site.priceEarly)}</p>
-            <p className="price-card__note">при оплате {site.earlyDeadlineText}</p>
-            {early ? (
+        <div className="prices prices--single">
+          <Reveal className="price-card price-card--featured">
+            {sale && <span className="price-card__badge">Скидка {formatPrice(discount)}</span>}
+            <p className="price-card__name">Стоимость смены · всё включено</p>
+            {sale && <p className="price-card__old">{formatPrice(site.oldPrice)}</p>}
+            <p className="price-card__value">{formatPrice(sale ? site.price : site.oldPrice)}</p>
+            <p className="price-card__note">{sale ? priceNote() : 'полная стоимость смены'}</p>
+            {sale && site.discountDeadline && (
               <>
-                <p className="price-card__timer-label">До конца спеццены осталось</p>
-                <Countdown to={site.earlyDeadline} />
+                <p className="price-card__timer-label">До конца скидки осталось</p>
+                <Countdown to={site.discountDeadline} />
               </>
-            ) : (
-              <p className="price-card__ended">Срок спеццены истёк</p>
             )}
-            <button type="button" className="btn btn--yellow btn--block" disabled={!early} onClick={() => onBook(TARIFFS.early)}>
-              Забронировать по спеццене
-            </button>
-          </Reveal>
-
-          <Reveal className="price-card" delay={120}>
-            <p className="price-card__name">Для новых волшебников</p>
-            <p className="price-card__value">{formatPrice(site.priceFull)}</p>
-            <p className="price-card__note">стоимость смены «всё включено»</p>
             <ul className="price-card__list">
               {included.map((t) => (
                 <li key={t}>
@@ -218,8 +208,8 @@ export function Pricing({ onBook }) {
                 </li>
               ))}
             </ul>
-            <button type="button" className="btn btn--violet btn--block" onClick={() => onBook(TARIFFS.full)}>
-              Оставить заявку
+            <button type="button" className="btn btn--yellow btn--block" onClick={() => onBook()}>
+              Забронировать место
             </button>
           </Reveal>
         </div>
@@ -427,7 +417,10 @@ export function Footer({ onPolicy }) {
           <p className="footer__brand">
             <Bolt /> {site.brand}
           </p>
-          <p className="footer__muted">{site.operator}</p>
+          <p className="footer__operator">{site.operator}</p>
+          {site.legal.inn && <p className="footer__muted">ИНН {site.legal.inn}</p>}
+          {site.legal.ogrn && <p className="footer__muted">ОГРН {site.legal.ogrn}</p>}
+          {site.legal.address && <p className="footer__muted">{site.legal.address}</p>}
         </div>
         <div className="footer__links">
           {site.phones.map((p) => (
@@ -454,12 +447,15 @@ export function MobileCta({ onBook }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  const early = isEarly();
+  const sale = discountActive();
   return (
     <div className={`mobile-cta ${show ? 'is-shown' : ''}`}>
       <div>
-        <b>{formatPrice(early ? site.priceEarly : site.priceFull)}</b>
-        <small>{early ? `при оплате ${site.earlyDeadlineText}` : 'всё включено'}</small>
+        <b>
+          {formatPrice(sale ? site.price : site.oldPrice)}
+          {sale && <s>{formatPrice(site.oldPrice)}</s>}
+        </b>
+        <small>{sale ? priceNote() : 'всё включено'}</small>
       </div>
       <button type="button" className="btn btn--violet btn--sm" onClick={() => onBook()}>
         Забронировать

@@ -2192,20 +2192,19 @@ button {
 .booking {
   padding: 0 32px 30px;
 }
-.booking__kicker,
-.booking__title,
-.booking__sub {
-  margin-inline: -32px;
-  padding-inline: 32px;
+.booking__head {
+  margin: 0 -32px 24px;
+  padding: 30px 32px 24px;
   background: radial-gradient(ellipse at 80% 0%, #7c3aed, transparent 70%), linear-gradient(160deg, var(--v700), var(--v900));
   color: #fff;
+}
+.booking__head > * {
+  margin-bottom: 0;
 }
 .booking__kicker {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-top: 30px;
-  margin-bottom: 0;
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -2218,16 +2217,11 @@ button {
 }
 .booking__title {
   font-size: 34px;
-  padding-top: 8px;
-  padding-bottom: 8px;
-  margin-bottom: 0;
-  padding-right: 70px;
+  padding: 8px 50px 8px 0;
 }
 .booking__sub {
   font-size: 14.5px;
   color: rgba(255, 255, 255, 0.75);
-  padding-bottom: 24px;
-  margin-bottom: 24px;
 }
 .field {
   display: flex;
@@ -2313,9 +2307,7 @@ button {
   .booking {
     padding: 0 20px 22px;
   }
-  .booking__kicker,
-  .booking__title,
-  .booking__sub {
+  .booking__head {
     margin-inline: -20px;
     padding-inline: 20px;
   }
@@ -2564,4 +2556,61 @@ button {
     top: 150px;
     z-index: 3;
   }
+}
+
+/* одна карточка цены со скидкой */
+.prices--single {
+  grid-template-columns: minmax(0, 520px);
+  justify-content: center;
+}
+.price-card__old {
+  font-family: var(--f-display);
+  font-size: 30px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: line-through;
+  text-decoration-color: var(--y-bright);
+  text-decoration-thickness: 2px;
+  margin-bottom: 6px;
+}
+.price-card--featured .price-card__note {
+  display: inline-block;
+  align-self: center;
+  background: rgba(255, 216, 77, 0.15);
+  color: var(--y-bright);
+  font-weight: 700;
+  padding: 5px 14px;
+  border-radius: 999px;
+}
+.price-card--featured .price-card__list {
+  color: #fff;
+}
+.price-card--featured .price-card__list .icon {
+  background: var(--y);
+  color: var(--v900);
+}
+.mobile-cta b s {
+  font-family: var(--f-body);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.55;
+  margin-left: 6px;
+  color: #fff;
+}
+.booking__price {
+  background: var(--v50);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 15px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin-bottom: 14px;
+}
+.booking__price b {
+  color: var(--v700);
+}
+.footer__operator {
+  margin: 0 0 4px;
+  font-weight: 700;
+  color: #fff;
 }

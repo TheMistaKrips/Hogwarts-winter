@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getImage } from '../images.js';
-import { site, isEarly, formatPrice } from '../data.js';
+import { site, discountActive, formatPrice, priceNote } from '../data.js';
 import { CastleScene, FirBranch, Owl, Bolt } from './Decor.jsx';
 import Icon from './Icons.jsx';
 
@@ -112,7 +112,7 @@ function Sky() {
 
 export default function Hero({ onBook }) {
   const bg = getImage('hero');
-  const early = isEarly();
+  const sale = discountActive();
 
   return (
     <section className="hero" id="top">
@@ -164,12 +164,12 @@ export default function Hero({ onBook }) {
             Забронировать место
           </button>
           <a className="btn btn--yellow btn--lg" href="#price">
-            {early ? `Спеццена ${formatPrice(site.priceEarly)}` : 'Узнать стоимость'}
+            {sale ? `Цена ${formatPrice(site.price)}` : 'Узнать стоимость'}
           </a>
         </div>
-        {early && (
+        {sale && (
           <p className="hero__price">
-            при оплате {site.earlyDeadlineText} · <s>{formatPrice(site.priceFull)}</s> · проживание, питание и трансфер включены
+            <s>{formatPrice(site.oldPrice)}</s> · {priceNote()} · проживание, питание и трансфер включены
           </p>
         )}
       </div>
