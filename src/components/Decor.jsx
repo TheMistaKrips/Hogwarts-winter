@@ -200,49 +200,110 @@ export function Owl({ className = '', flying = false }) {
 }
 
 /* ---------- Ночной замок на скале ---------- */
+// Замок собирается слоями: дальние башни → стена → главный зал → передние башни.
+// Каждый элемент рисуется вместе со своими окнами, поэтому передние части
+// честно закрывают задние, а окна стоят ровными рядами и не налезают друг на друга.
 const CASTLE = (() => {
   const r = rng(42);
-  const G = 470; // линия основания замка
-  const towers = [
-    { cx: 880, w: 34, h: 170 },
-    { cx: 930, w: 28, h: 120 },
-    { cx: 990, w: 44, h: 250, flag: true },
-    { cx: 1060, w: 32, h: 190 },
-    { cx: 1140, w: 62, h: 300, flag: true },
-    { cx: 1222, w: 36, h: 225 },
-    { cx: 1285, w: 52, h: 165, battle: true },
-    { cx: 1345, w: 30, h: 245, flag: true },
-    { cx: 1405, w: 42, h: 145 },
-    { cx: 1462, w: 26, h: 105 },
-  ];
-  const parts = [];
-  const caps = [];
-  const windows = [];
-  const flags = [];
-  for (const t of towers) {
-    const x = t.cx - t.w / 2;
-    const top = G - t.h;
-    parts.push(<rect key={`b${t.cx}`} x={x} y={top} width={t.w} height={t.h + 40} />);
-    parts.push(<rect key={`band${t.cx}`} x={x - 3} y={top - 2} width={t.w + 6} height="7" />);
-    if (t.battle) {
-      for (let k = 0; k < Math.floor(t.w / 12); k++) {
-        parts.push(<rect key={`m${t.cx}-${k}`} x={x + 2 + k * 12} y={top - 12} width="7" height="11" />);
+  const G = 480; // линия основания замка (верх скалы)
+  const CX = 1170; // ось симметрии
+  const els = [];
+
+  // окна башни: ровная сетка в видимой части
+  const towerWindows = (cx, w, top, from, to, cols) => {
+    const ww = Math.max(6, Math.min(10, Math.round(w * 0.2)));
+    const wh = Math.round(ww * 1.9);
+    const step = wh + 16;
+    const start = from ?? top + 24;
+    const end = to ?? G - 24;
+    const rows = Math.max(0, Math.floor((end - start - wh) / step) + 1);
+    const c = cols ?? (w >= 48 ? 2 : 1);
+    const gap = w / (c + 1);
+    const m = Math.abs(cx - CX); // зеркальный ключ — узор окон симметричен
+    const out = [];
+    for (let row = 0; row < rows; row++) {
+      for (let k = 0; k < c; k++) {
+        const kk = cx < CX ? k : c - 1 - k;
+        const x = cx - w / 2 + gap * (k + 1);
+        const lit = (row * 7 + kk * 3 + m) % 5 !== 0;
+        out.push({ x, y: start + row * step, w: ww, h: wh, lit, flick: (row + kk + m) % 4 === 0, d: ((row * 1.3 + m * 0.01) % 4).toFixed(2) });
       }
+    }
+    return out;
+  };
+
+  const tower = ({ cx, w, h, depth = 'front', roof = 'cone', flag = false, winFrom, winTo, cols }) => {
+    const x = cx - w / 2;
+    const top = G - h;
+    const shapes = [
+      { t: 'rect', x, y: top, w, h: h + 40 },
+      { t: 'rect', x: x - 4, y: top - 4, w: w + 8, h: 8 }, // карниз
+    ];
+    const caps = [];
+    let flagAt = null;
+    if (roof === 'cone') {
+      const rh = Math.min(w * 2.3, 140);
+      shapes.push({ t: 'poly', pts: `${x - 6},${top - 3} ${cx},${top - rh} ${x + w + 6},${top - 3}` });
+      caps.push(`${cx - w * 0.16},${top - rh * 0.72} ${cx},${top - rh} ${cx + w * 0.16},${top - rh * 0.72}`);
+      if (flag) flagAt = { x: cx, y: top - rh };
     } else {
-      const rh = t.w * 2.3;
-      parts.push(<polygon key={`r${t.cx}`} points={`${x - 5},${top - 1} ${t.cx},${top - rh} ${x + t.w + 5},${top - 1}`} />);
-      caps.push(<polygon key={`c${t.cx}`} points={`${t.cx - t.w * 0.17},${top - rh * 0.74} ${t.cx},${top - rh} ${t.cx + t.w * 0.17},${top - rh * 0.74}`} />);
-      if (t.flag) flags.push({ x: t.cx, y: top - rh });
+      const n = Math.max(3, Math.round((w + 8) / 13));
+      const mw = 8;
+      const span = w + 8 - mw;
+      for (let k = 0; k < n; k++) shapes.push({ t: 'rect', x: x - 4 + (span * k) / (n - 1), y: top - 15, w: mw, h: 12 });
     }
-    for (let y = top + 22; y < G - 10; y += 34) {
-      if (r() < 0.72) windows.push({ x: t.cx, y, w: Math.min(9, t.w * 0.24), d: r() * 4 });
-    }
+    els.push({ depth, shapes, caps, flagAt, windows: towerWindows(cx, w, top, winFrom, winTo, cols) });
+  };
+
+  const hall = { x: 1040, w: 260, top: 360, roofTop: 318 };
+
+  // 1. дальние башни (видны только над крышей зала)
+  tower({ cx: 1090, w: 34, h: 250, depth: 'back', winTo: hall.roofTop - 14 });
+  tower({ cx: 1250, w: 34, h: 250, depth: 'back', winTo: hall.roofTop - 14 });
+  // 2. центральная главная башня
+  tower({ cx: CX, w: 66, h: 305, depth: 'mid', flag: true, winTo: hall.roofTop - 14 });
+
+  // 3. крепостная стена с зубцами
+  {
+    const wx = 862, ww = 616, wt = G - 70;
+    const shapes = [{ t: 'rect', x: wx, y: wt, w: ww, h: 110 }];
+    for (let k = 0; k * 18 < ww; k++) shapes.push({ t: 'rect', x: wx + k * 18, y: wt - 10, w: 9, h: 10 });
+    els.push({ depth: 'mid', shapes, caps: [], windows: [] });
   }
-  // главный зал
-  const hall = { x: 1010, w: 240, top: 360 };
-  parts.push(<rect key="hall" x={hall.x} y={hall.top} width={hall.w} height={150} />);
-  parts.push(<polygon key="hallroof" points={`${hall.x - 6},${hall.top} ${hall.x + 20},${hall.top - 44} ${hall.x + hall.w - 20},${hall.top - 44} ${hall.x + hall.w + 6},${hall.top}`} />);
-  for (let i = 0; i < 7; i++) windows.push({ x: hall.x + 26 + i * 31, y: hall.top + 26, w: 10, h: 26, d: r() * 4 });
+
+  // 4. главный зал: крыша, два ряда стрельчатых окон и ворота
+  {
+    const { x, w, top, roofTop } = hall;
+    const shapes = [
+      { t: 'rect', x, y: top, w, h: 160 },
+      { t: 'poly', pts: `${x - 8},${top + 2} ${x + 22},${roofTop} ${x + w - 22},${roofTop} ${x + w + 8},${top + 2}` },
+      { t: 'rect', x: x - 8, y: top - 2, w: w + 16, h: 7 },
+    ];
+    const caps = [`${x + 22},${roofTop} ${x + w - 22},${roofTop} ${x + w - 30},${roofTop + 6} ${x + 30},${roofTop + 6}`];
+    const windows = [];
+    const cols = 6;
+    for (let i = 0; i < cols; i++) {
+      const wx = x + (w * (i + 1)) / (cols + 1);
+      windows.push({ x: wx, y: top + 20, w: 11, h: 28, lit: true, flick: i % 3 === 1, d: (i * 0.7).toFixed(2) });
+      if (i !== 2 && i !== 3) windows.push({ x: wx, y: top + 66, w: 9, h: 18, lit: i % 5 !== 0, flick: false, d: '0' });
+    }
+    // ворота
+    windows.push({ x: x + w / 2, y: G - 44, w: 34, h: 44, lit: true, gate: true, flick: false, d: '0' });
+    els.push({ depth: 'front', shapes, caps, windows });
+  }
+
+  // 5. передние башни — симметричные пары
+  for (const [off, w, h, flag, roof] of [
+    [158, 50, 230, true, 'cone'],
+    [230, 40, 175, false, 'cone'],
+    [292, 30, 125, false, 'cone'],
+  ]) {
+    tower({ cx: CX - off, w, h, flag, roof });
+    tower({ cx: CX + off, w, h, flag, roof });
+  }
+  // приземистые зубчатые башенки у стены
+  tower({ cx: CX - 194, w: 24, h: 98, roof: 'battle' });
+  tower({ cx: CX + 194, w: 24, h: 98, roof: 'battle' });
 
   // деревья на переднем плане
   const firs = [];
@@ -258,11 +319,71 @@ const CASTLE = (() => {
   addFirs(-30, 420, 650, 1.25, '#10061f');
   addFirs(1350, 1650, 655, 1.2, '#10061f');
 
-  return { parts, caps, windows, flags, firs, G };
+  return { els, firs, G };
 })();
 
+const winPath = (w) =>
+  `M${w.x - w.w / 2} ${w.y + w.h} v${-(w.h - w.w / 2)} a${w.w / 2} ${w.w / 2} 0 0 1 ${w.w} 0 v${w.h - w.w / 2}z`;
+
+function CastleElement({ el, i }) {
+  const fill = el.depth === 'back' ? 'url(#castleBack)' : 'url(#castleFill)';
+  const lit = el.windows.filter((w) => w.lit);
+  const dark = el.windows.filter((w) => !w.lit);
+  return (
+    <g>
+      <g fill={fill}>
+        {el.shapes.map((sh, k) =>
+          sh.t === 'rect' ? (
+            <rect key={k} x={sh.x} y={sh.y} width={sh.w} height={sh.h} />
+          ) : (
+            <polygon key={k} points={sh.pts} />
+          )
+        )}
+      </g>
+      {el.caps.length > 0 && (
+        <g fill="#f3ecff" opacity=".85">
+          {el.caps.map((pts, k) => (
+            <polygon key={k} points={pts} />
+          ))}
+        </g>
+      )}
+      {el.flagAt && (
+        <g>
+          <line x1={el.flagAt.x} y1={el.flagAt.y} x2={el.flagAt.x} y2={el.flagAt.y - 26} stroke="#2b1453" strokeWidth="2" />
+          <path
+            className="scene__flag"
+            style={{ animationDelay: `${(i % 4) * 0.4}s`, transformOrigin: `${el.flagAt.x}px ${el.flagAt.y - 22}px` }}
+            d={`M${el.flagAt.x} ${el.flagAt.y - 26} l20 5 -20 6z`}
+            fill="#f5c542"
+          />
+        </g>
+      )}
+      {dark.length > 0 && (
+        <g fill="#3a2270">
+          {dark.map((w, k) => (
+            <path key={k} d={winPath(w)} />
+          ))}
+        </g>
+      )}
+      {lit.length > 0 && (
+        <g fill="#ffd45e" filter="url(#winGlow)">
+          {lit.map((w, k) => (
+            <path
+              key={k}
+              d={winPath(w)}
+              opacity={w.gate ? 0.85 : 1}
+              className={w.flick ? 'scene__win' : undefined}
+              style={w.flick ? { animationDelay: `${w.d}s` } : undefined}
+            />
+          ))}
+        </g>
+      )}
+    </g>
+  );
+}
+
 export function CastleScene() {
-  const { parts, caps, windows, flags, firs } = CASTLE;
+  const { els, firs } = CASTLE;
   return (
     <svg className="scene" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <defs>
@@ -279,6 +400,10 @@ export function CastleScene() {
         <linearGradient id="castleFill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#2b1453" />
           <stop offset="1" stopColor="#150928" />
+        </linearGradient>
+        <linearGradient id="castleBack" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3b1d72" />
+          <stop offset="1" stopColor="#241049" />
         </linearGradient>
         <linearGradient id="mountain" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#5a33a3" stopOpacity=".75" />
@@ -309,32 +434,16 @@ export function CastleScene() {
       {/* горы */}
       <path d="M0 470 L120 400 L230 440 L360 360 L470 430 L600 380 L720 450 L860 400 L1000 455 L1120 410 L1260 460 L1400 390 L1520 440 L1600 410 L1600 700 L0 700z" fill="url(#mountain)" />
 
-      {/* скала */}
-      <path d="M760 700 L790 560 L820 500 L850 478 L1500 476 L1540 520 L1560 600 L1580 700z" fill="#1d0d38" />
-      <path d="M850 478 L1500 476 L1490 490 L860 492z" fill="#e8defa" opacity=".55" />
-
-      {/* замок */}
-      <g fill="url(#castleFill)">{parts}</g>
-      <g fill="#f3ecff" opacity=".85">{caps}</g>
-      {flags.map((f, i) => (
-        <g key={i}>
-          <line x1={f.x} y1={f.y} x2={f.x} y2={f.y - 26} stroke="#2b1453" strokeWidth="2" />
-          <path className="scene__flag" style={{ animationDelay: `${i * 0.4}s`, transformOrigin: `${f.x}px ${f.y - 22}px` }} d={`M${f.x} ${f.y - 26} l20 5 -20 6z`} fill="#f5c542" />
-        </g>
+      {/* замок: слои от дальних к ближним */}
+      {els.map((el, i) => (
+        <CastleElement key={i} el={el} i={i} />
       ))}
-      <g fill="#ffd45e" filter="url(#winGlow)">
-        {windows.map((w, i) => {
-          const h = w.h || w.w * 1.7;
-          return (
-            <path
-              key={i}
-              className={i % 3 === 0 ? 'scene__win' : undefined}
-              style={i % 3 === 0 ? { animationDelay: `${w.d.toFixed(2)}s` } : undefined}
-              d={`M${w.x - w.w / 2} ${w.y + h} v${-(h - w.w / 2)} a${w.w / 2} ${w.w / 2} 0 0 1 ${w.w} 0 v${h - w.w / 2}z`}
-            />
-          );
-        })}
-      </g>
+
+      {/* скала — поверх оснований башен */}
+      <path d="M760 700 L790 560 L820 505 L850 484 L1500 482 L1540 522 L1560 600 L1580 700z" fill="#1d0d38" />
+
+      {/* снег у подножия */}
+      <path d="M846 483 Q1170 474 1504 481 L1498 492 Q1170 486 852 494z" fill="#e8defa" opacity=".7" />
 
       {/* ели */}
       {firs.map((f, i) => (

@@ -611,6 +611,7 @@ button {
   bottom: -1px;
   width: 100%;
   height: auto;
+  overflow: visible;
   z-index: 1;
   pointer-events: none;
 }
@@ -909,10 +910,9 @@ button {
     opacity: 0.9;
   }
   .candle--1, .candle--3, .candle--5 { display: none; }
-  .candle--2 { left: 70%; top: auto; bottom: 300px; }
-  .candle--4 { left: 12%; top: auto; bottom: 250px; }
-  .candle--6 { left: 88%; top: auto; bottom: 330px; }
-  .candle--7 { left: 32%; top: auto; bottom: 320px; }
+  .candle--2 { left: 91%; top: auto; bottom: 330px; }
+  .candle--4 { left: 5%; top: auto; bottom: 300px; }
+  .candle--6, .candle--7 { display: none; }
   .owl-flyer {
     top: auto;
     bottom: 330px;
